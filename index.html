@@ -1,0 +1,2405 @@
+```html
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>মাইজদী রোড রেস 3D - EXTREME ULTRA EDITION</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020617;
+      color: #f8fafc;
+      font-family: 'Hind Siliguri', sans-serif;
+      touch-action: none;
+    }
+    .font-speed {
+      font-family: 'Orbitron', sans-serif;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.6);
+      border-radius: 999px;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .ctrl-btn {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.78), rgba(15, 23, 42, 0.92));
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+      transition: transform 0.06s ease, background 0.1s ease, border-color 0.1s ease;
+      touch-action: none;
+    }
+    .ctrl-btn:active, .ctrl-btn.active {
+      transform: scale(0.91);
+      border-color: #fbbf24;
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.75), rgba(180, 83, 9, 0.92));
+    }
+    .ctrl-btn-nitro {
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.82), rgba(37, 99, 235, 0.95));
+      border-color: rgba(125, 211, 252, 0.85);
+    }
+    .ctrl-btn-horn {
+      background: linear-gradient(145deg, rgba(234, 88, 12, 0.84), rgba(194, 65, 12, 0.95));
+      border-color: rgba(253, 186, 116, 0.8);
+    }
+    .ctrl-btn-brake {
+      background: linear-gradient(145deg, rgba(220, 38, 38, 0.82), rgba(153, 27, 27, 0.95));
+      border-color: rgba(252, 165, 165, 0.75);
+    }
+    .ctrl-btn-kick {
+      background: linear-gradient(145deg, rgba(192, 38, 211, 0.85), rgba(126, 34, 206, 0.96));
+      border-color: rgba(240, 171, 252, 0.85);
+    }
+    @keyframes popShake {
+      0% { transform: scale(0.55) rotate(-5deg); opacity: 0; }
+      25% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+      60% { transform: scale(0.98) rotate(-1deg); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .speech-pop {
+      animation: popShake 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes eqBounce {
+      0%, 100% { height: 22%; }
+      50% { height: 100%; }
+    }
+    .eq-bar {
+      width: 4px;
+      border-radius: 99px;
+      background: #fde047;
+      animation: eqBounce 0.4s ease-in-out infinite;
+    }
+    #crashFlash {
+      pointer-events: none;
+      transition: opacity 0.16s ease-out;
+    }
+    #speedLines {
+      pointer-events: none;
+      background: radial-gradient(circle, transparent 52%, rgba(56, 189, 248, 0.28) 100%);
+      transition: opacity 0.2s ease;
+    }
+    input[type="range"] {
+      accent-color: #f59e0b;
+    }
+  </style>
+</head>
+<body class="w-full h-full relative overflow-hidden">
+
+  <!-- MAIN THREE.JS 3D CANVAS CONTAINER -->
+  <div id="threeContainer" class="fixed inset-0 z-0 w-full h-full"></div>
+
+  <!-- Nitro Speed Lines Overlay -->
+  <div id="speedLines" class="fixed inset-0 z-10 opacity-0"></div>
+
+  <!-- Red Crash Vignette Flash -->
+  <div id="crashFlash" class="fixed inset-0 z-10 bg-red-600/60 opacity-0"></div>
+
+  <!-- Wrong-Way Oncoming Warning -->
+  <div id="wrongWayWarn" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+    <div class="px-4 py-1.5 rounded-full bg-red-600 text-white font-black text-xs sm:text-sm shadow-2xl border-2 border-yellow-300 animate-bounce">
+      ⚠️ সাবধান! উল্টা দিক থেকে গাড়ি আসছে!
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toastText" class="px-4 py-2 rounded-full bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-xl border border-amber-200 whitespace-nowrap"></div>
+  </div>
+
+  <!-- =========================================================
+       SOUND MIXER MODAL (LOBBY & IN-GAME)
+       ========================================================= -->
+  <div id="mixerModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card max-w-sm w-full rounded-3xl p-5 border-amber-400/50 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-amber-400">🎚️ সাউন্ড মিক্সার</h3>
+        <button id="btnCloseMixer" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">বন্ধ ✕</button>
+      </div>
+      <div class="flex flex-col gap-3.5">
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-rose-300">🗣️ গালি ও ভয়েস (৩ গুণ বুস্ট)</span>
+            <span id="valVoiceVol" class="text-amber-300">100%</span>
+          </div>
+          <input id="sliderVoiceVol" type="range" min="0" max="100" value="100" class="w-full h-2 rounded-lg bg-slate-700 cursor-pointer" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-sky-300">💥 ক্র্যাশ / হর্ন / লাথি (SFX)</span>
+            <span id="valSfxVol" class="text-amber-300">50%</span>
+          </div>
+          <input id="sliderSfxVol" type="range" min="0" max="100" value="50" class="w-full h-2 rounded-lg bg-slate-700 cursor-pointer" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-emerald-300">🏍️ বাইকের ইঞ্জিন (অটো-ডাকিং)</span>
+            <span id="valEngineVol" class="text-amber-300">12%</span>
+          </div>
+          <input id="sliderEngineVol" type="range" min="0" max="100" value="12" class="w-full h-2 rounded-lg bg-slate-700 cursor-pointer" />
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-300 bg-slate-900/70 p-2.5 rounded-xl border border-slate-700">
+        💡 গালি বাজার সময় ইঞ্জিনের সাউন্ড নিজে থেকেই ২%-এ নেমে যাবে যাতে প্রতিটি শব্দ একদম স্পষ্ট ও জোরে শোনা যায়।
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       1. HOME / 3D CHARACTER SHOWCASE & LOBBY OVERLAY
+       ========================================================= -->
+  <div id="homeScreen" class="fixed inset-0 z-30 flex flex-col justify-between pointer-events-none">
+    
+    <!-- Top Header Bar -->
+    <div class="p-2.5 sm:p-3.5 pointer-events-auto">
+      <div class="max-w-3xl mx-auto glass-card rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 border-amber-400/40">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 text-[10px] sm:text-[11px] font-bold mb-0.5">
+            🔥 EXTREME ULTRA 3D • সমান স্পিড: 120 km/h (নাইট্রো 155)
+          </div>
+          <h1 class="text-lg sm:text-2xl font-bold text-white leading-tight">
+            মাইজদী রোড রেস <span class="text-amber-400">3D</span>
+          </h1>
+          <p class="text-[10px] sm:text-xs text-slate-300">
+            বাস স্ট্যান্ড ➔ সোনালী ব্যাংক ➔ সুপার মার্কেট ➔ বাজার ➔ টাউন হল ➔ জজ কোর্ট (৩.৫ কি.মি.)
+          </p>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnOpenMixerHome" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-xs font-bold text-amber-300">
+            🎚️ সাউন্ড
+          </button>
+          <button id="homeMuteBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">
+            🔊 চালু
+          </button>
+        </div>
+      </div>
+
+      <!-- Big Prominent Loud Gali Voice Test Button + Lighting & Difficulty Selectors -->
+      <div class="max-w-3xl mx-auto mt-2 flex flex-wrap items-center justify-between gap-2">
+        <button id="btnTestGali" class="flex-1 min-w-[210px] py-2 px-3 rounded-xl bg-gradient-to-r from-rose-600 via-red-600 to-orange-600 hover:brightness-110 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-lg border border-rose-300/60 flex items-center justify-center gap-2">
+          <span>🔊 গালি ভয়েস টেস্ট (জোরে শুনুন)</span>
+          <span id="testEq" class="hidden items-end gap-0.5 h-3.5">
+            <span class="eq-bar" style="animation-delay:0s"></span>
+            <span class="eq-bar" style="animation-delay:0.12s"></span>
+            <span class="eq-bar" style="animation-delay:0.24s"></span>
+            <span class="eq-bar" style="animation-delay:0.08s"></span>
+          </span>
+        </button>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Lighting Mode -->
+          <div class="glass-card rounded-xl p-1 flex gap-1 text-[11px] font-bold">
+            <button data-time="day" class="time-btn px-2 py-1 rounded-lg bg-amber-500 text-slate-950">☀️ দুপুর</button>
+            <button data-time="sunset" class="time-btn px-2 py-1 rounded-lg text-slate-300">🌇 বিকাল</button>
+            <button data-time="night" class="time-btn px-2 py-1 rounded-lg text-slate-300">🌙 রাত</button>
+          </div>
+          <!-- Difficulty -->
+          <div class="glass-card rounded-xl p-1 flex gap-1 text-[11px] font-bold">
+            <button data-diff="hard" class="diff-btn px-2 py-1 rounded-lg bg-orange-500 text-slate-950">🔥 হার্ড</button>
+            <button data-diff="insane" class="diff-btn px-2 py-1 rounded-lg text-slate-300">💀 পাগলা</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Middle Transparent Area: Live Rotating 3D Bike & Rider -->
+    <div class="flex-1 flex flex-col items-center justify-end pb-1.5 pointer-events-none">
+      <div class="glass-card px-4 py-1.5 rounded-full border-amber-400/50 text-center shadow-lg">
+        <span id="showcaseName" class="font-bold text-amber-300 text-sm sm:text-base">দিপু</span>
+        <span class="text-slate-400 mx-1.5">•</span>
+        <span id="showcaseBike" class="text-white text-xs font-semibold">Apache RTR</span>
+        <span class="text-slate-400 mx-1.5">•</span>
+        <span id="showcaseTitle" class="text-emerald-300 text-xs font-bold">অ্যাপাচি সম্রাট</span>
+      </div>
+    </div>
+
+    <!-- Bottom Controls Drawer -->
+    <div class="p-2.5 sm:p-3.5 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent pointer-events-auto max-h-[54vh] overflow-y-auto custom-scroll">
+      <div class="max-w-3xl mx-auto flex flex-col gap-2">
+        
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-bold text-amber-400">রাইডার বাছুন (৭ জন বন্ধু):</span>
+          <span class="text-[11px] text-emerald-300 font-semibold">🔒 ছবি আপলোড করলে পার্মানেন্ট সেভ হবে</span>
+        </div>
+        <div id="charStrip" class="flex gap-2 overflow-x-auto custom-scroll pb-1"></div>
+
+        <!-- Mode Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btnStartSolo" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:brightness-110 active:scale-[0.98] transition text-slate-950 font-bold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 border-2 border-amber-200/60">
+            <span>🏁</span>
+            <span>একা খেলুন (vs ৬ জন AI বট)</span>
+          </button>
+          <button id="btnOpenMultiplayer" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:brightness-110 active:scale-[0.98] transition text-white font-bold text-sm sm:text-base shadow-lg flex items-center justify-center gap-2 border-2 border-sky-300/50">
+            <span>👥</span>
+            <span>বন্ধুদের সাথে অনলাইন রুম</span>
+          </button>
+        </div>
+
+        <!-- Multiplayer Room Panel -->
+        <div id="mpPanel" class="hidden glass-card rounded-2xl p-3 border-sky-400/40">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-sky-300">🌐 অনলাইন রুম-কোড মাল্টিপ্লেয়ার</h3>
+            <button id="btnCloseMp" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">বন্ধ ✕</button>
+          </div>
+
+          <div id="mpJoinCreateView" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700 flex flex-col justify-between gap-2">
+              <div class="text-xs text-slate-300">নতুন রুম খুলে ৪ ডিজিটের কোড বন্ধুদের দিন।</div>
+              <button id="btnCreateRoom" class="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">
+                ➕ রুম তৈরি করুন
+              </button>
+            </div>
+            <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700 flex flex-col justify-between gap-2">
+              <input id="inputRoomCode" type="tel" maxlength="4" placeholder="৪ ডিজিটের কোড (যেমন 4921)"
+                class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-600 text-white text-center font-speed tracking-widest text-sm focus:outline-none focus:border-sky-400" />
+              <button id="btnJoinRoom" class="w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm">
+                🚀 রুমে জয়েন করুন
+              </button>
+            </div>
+          </div>
+
+          <div id="mpLobbyView" class="hidden flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/80 p-2.5 rounded-xl border border-sky-500/40">
+              <div>
+                <div class="text-[11px] text-slate-400">রুম কোড (বন্ধুদের দিন):</div>
+                <div id="displayRoomCode" class="text-2xl font-speed font-black text-amber-400 tracking-widest">----</div>
+              </div>
+              <div class="flex gap-2">
+                <button id="btnCopyCode" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
+                  📋 কপি
+                </button>
+                <button id="btnLeaveRoom" class="px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-300 text-xs font-bold">
+                  বের হন
+                </button>
+              </div>
+            </div>
+            <div id="mpPlayerList" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            <button id="btnHostStartRace" class="hidden w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold text-sm shadow-lg">
+              🏁 রেস শুরু করুন!
+            </button>
+            <div id="mpWaitingText" class="hidden text-center text-xs text-sky-300 animate-pulse py-1">
+              হোস্ট রেস শুরু করার জন্য অপেক্ষা করা হচ্ছে...
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <input type="file" id="faceUploadInput" accept="image/*" class="hidden" />
+  </div>
+
+  <!-- =========================================================
+       2. IN-GAME HUD (CLEAN ROAD VIEW + AUTO-ACCELERATION)
+       ========================================================= -->
+  <div id="gameHUD" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2 sm:p-3">
+    
+    <!-- Top HUD -->
+    <div class="flex flex-col gap-1.5 w-full max-w-2xl mx-auto">
+      <div class="flex items-center justify-between gap-2 pointer-events-auto">
+        <!-- Player Avatar + Position + Speed + Distance -->
+        <div class="flex items-center gap-2 glass-card px-2.5 py-1.5 rounded-2xl border-amber-400/35">
+          <div id="hudAvatar" class="w-8 h-8 rounded-full border-2 border-amber-400 overflow-hidden flex items-center justify-center font-bold text-xs shrink-0"></div>
+          <div class="text-center pr-2 border-r border-slate-700">
+            <div class="text-[9px] text-slate-400 leading-none">পজিশন</div>
+            <div id="hudPos" class="text-base sm:text-lg font-speed font-black text-amber-400 leading-tight">1/7</div>
+          </div>
+          <div class="text-center pr-2 border-r border-slate-700">
+            <div class="text-[9px] text-slate-400 leading-none">স্পিড</div>
+            <div class="flex items-baseline gap-0.5">
+              <span id="hudSpeed" class="text-base sm:text-lg font-speed font-black text-white leading-tight">0</span>
+              <span class="text-[9px] text-slate-400">km/h</span>
+            </div>
+          </div>
+          <div class="text-center">
+            <div class="text-[9px] text-slate-400 leading-none">বাকি</div>
+            <div id="hudDist" class="text-xs sm:text-sm font-bold text-emerald-400 leading-tight whitespace-nowrap">3500m</div>
+          </div>
+        </div>
+
+        <!-- Quick Buttons -->
+        <div class="flex items-center gap-1.5">
+          <button id="btnOpenMixerHud" class="w-9 h-9 rounded-xl glass-card flex items-center justify-center text-sm border-amber-400/40">🎚️</button>
+          <button id="hudMuteBtn" class="w-9 h-9 rounded-xl glass-card flex items-center justify-center text-sm">🔊</button>
+          <button id="btnQuitRace" class="w-9 h-9 rounded-xl glass-card flex items-center justify-center text-sm text-rose-400 border-rose-500/30">✕</button>
+        </div>
+      </div>
+
+      <!-- Maijdee 3500m Route Progress Bar -->
+      <div class="glass-card rounded-xl px-2.5 py-1.5">
+        <div class="relative h-2 bg-slate-800 rounded-full overflow-visible border border-slate-700">
+          <div id="hudProgressFill" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-emerald-400 rounded-full w-0"></div>
+          <div id="hudRacerDots" class="absolute inset-0 pointer-events-none"></div>
+        </div>
+        <div class="flex justify-between text-[8px] sm:text-[10px] text-slate-200 mt-1 font-semibold">
+          <span>বাস স্ট্যান্ড</span>
+          <span>সোনালী ব্যাংক</span>
+          <span>সুপার মার্কেট</span>
+          <span>বাজার</span>
+          <span>টাউন হল</span>
+          <span>জজ কোর্ট🏁</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Countdown / Crash Banner -->
+    <div id="centerBanner" class="hidden fixed inset-0 flex items-center justify-center pointer-events-none z-25">
+      <div id="centerBannerText" class="text-5xl sm:text-7xl font-black text-amber-400 drop-shadow-[0_6px_18px_rgba(0,0,0,0.95)] text-center px-4"></div>
+    </div>
+
+    <!-- Comic Gali Speech Bubble Container -->
+    <div id="speechContainer" class="fixed top-28 sm:top-32 left-1/2 -translate-x-1/2 z-25 pointer-events-none w-[92%] max-w-md flex flex-col items-center"></div>
+
+    <!-- Bottom Mobile Ergonomic Thumb Controls (NO Race/Gas button - Auto-Accel!) -->
+    <div class="flex items-end justify-between w-full max-w-3xl mx-auto pb-1 sm:pb-2 pointer-events-auto">
+      <!-- Left: Steering -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <button id="btnLeft" class="ctrl-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-3xl text-white">◀</button>
+        <button id="btnRight" class="ctrl-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-3xl text-white">▶</button>
+      </div>
+
+      <!-- Right: Horn, Nitro, Kick, Brake -->
+      <div class="flex flex-col items-end gap-2">
+        <div class="flex items-center gap-2">
+          <button id="btnHorn" class="ctrl-btn ctrl-btn-horn px-3.5 h-12 rounded-2xl flex items-center justify-center gap-1 text-white font-bold text-sm">
+            <span>📢</span><span>হর্ন</span>
+          </button>
+          <button id="btnNitro" class="ctrl-btn ctrl-btn-nitro px-3.5 h-12 rounded-2xl flex items-center justify-center gap-1 text-white font-bold text-sm relative overflow-hidden">
+            <div id="nitroBar" class="absolute bottom-0 left-0 h-1.5 bg-amber-300 transition-all duration-100" style="width: 50%;"></div>
+            <span>🔥</span><span>নাইট্রো</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnBrake" class="ctrl-btn ctrl-btn-brake w-16 h-14 sm:w-20 sm:h-16 rounded-2xl flex flex-col items-center justify-center text-white font-bold text-xs">
+            <span class="text-lg leading-none">🛑</span><span>ব্রেক</span>
+          </button>
+          <button id="btnKick" class="ctrl-btn ctrl-btn-kick w-20 h-14 sm:w-24 sm:h-16 rounded-2xl flex flex-col items-center justify-center text-white font-bold text-xs">
+            <span class="text-lg leading-none">👊</span><span>লাথি</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       3. POST-RACE PODIUM SCREEN
+       ========================================================= -->
+  <div id="finishScreen" class="hidden fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-card max-w-lg w-full rounded-3xl p-5 border-amber-400/40 flex flex-col gap-4">
+      <div class="text-center">
+        <div class="text-4xl mb-1">🏆</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-amber-400">রেস সম্পন্ন!</h2>
+        <p class="text-xs sm:text-sm text-slate-300">জজ কোর্ট ফিনিশ লাইন • চূড়ান্ত ফলাফল</p>
+        <div id="playerCrashStat" class="text-xs text-rose-300 font-semibold mt-1"></div>
+      </div>
+      <div id="standingsList" class="flex flex-col gap-2 max-h-64 overflow-y-auto custom-scroll pr-1"></div>
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button id="btnRematch" class="py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-bold text-base">
+          🔄 আবার খেলুন
+        </button>
+        <button id="btnBackHome" class="py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-base border border-slate-600">
+          🏠 হোমে ফিরুন
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       3D ENGINE + DUAL-ENGINE LOUD TTS + GAMEPLAY + FIREBASE
+       ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================
+    // 1. CONSTANTS, 7 FRIENDS (EQUAL SPEED) & RAW GALI LINES
+    // =========================================================
+    const EQUAL_MAX_SPEED = 120; // km/h for ALL 7 bikes
+    const NITRO_MAX_SPEED = 155; // km/h with nitro
+    const TRACK_LENGTH = 3500;   // 3,500 meters
+    const ROAD_WIDTH = 16;       // 4 lanes (-6 to +6)
+
+    const CHARACTERS = [
+      {
+        id: 'dipu', name: 'দিপু', bikeName: 'Apache RTR', title: 'অ্যাপাচি সম্রাট',
+        bikeStyle: 'apache', bikeColor: 0xdc2626, bikeAccent: 0xf8fafc,
+        shirtColor: 0x1e293b, skinColor: 0xf1c27d, hairColor: 0x111827,
+        exhaustPitch: 115, dotColor: '#ef4444'
+      },
+      {
+        id: 'sallu', name: 'সাল্লু রাব্বি', bikeName: 'Superbike', title: 'মাইজদীর ভাইজান',
+        bikeStyle: 'superbike', bikeColor: 0x2563eb, bikeAccent: 0xe2e8f0,
+        shirtColor: 0x0ea5e9, skinColor: 0xe8b482, hairColor: 0x111827,
+        sunglasses: true, exhaustPitch: 145, dotColor: '#3b82f6'
+      },
+      {
+        id: 'rahat', name: 'গদি রাহাত', bikeName: 'Black Gixxer', title: 'বাস স্ট্যান্ড ডন',
+        bikeStyle: 'gixxer', bikeColor: 0x18181b, bikeAccent: 0xf59e0b,
+        shirtColor: 0x9a3412, skinColor: 0xd99e6c, hairColor: 0x111827,
+        beard: 'light', exhaustPitch: 105, dotColor: '#f59e0b'
+      },
+      {
+        id: 'ashik', name: 'কিং আশিক', bikeName: 'Black Gixxer', title: 'স্লিপ-স্ট্রিম কিং',
+        bikeStyle: 'gixxer', bikeColor: 0x111827, bikeAccent: 0x38bdf8,
+        shirtColor: 'printed', skinColor: 0xe0ac69, hairColor: 0x111827,
+        exhaustPitch: 108, dotColor: '#38bdf8'
+      },
+      {
+        id: 'nodi', name: 'নদী', bikeName: 'Commuter Bike', title: 'স্পিড কুইন',
+        bikeStyle: 'commuter', bikeColor: 0x0d9488, bikeAccent: 0xf43f5e,
+        shirtColor: 0xec4899, skinColor: 0xf5cba7, hairColor: 0x1e1b4b,
+        longHair: true, exhaustPitch: 125, dotColor: '#ec4899'
+      },
+      {
+        id: 'shuvo', name: 'শুভ', bikeName: 'Hero Splendor', title: 'স্প্লেন্ডার লিজেন্ড',
+        bikeStyle: 'splendor', bikeColor: 0x1f2937, bikeAccent: 0xd1d5db,
+        shirtColor: 0x334155, skinColor: 0xd49b6a, hairColor: 0x09090b,
+        beard: 'full', surma: true, exhaustPitch: 92, dotColor: '#a855f7'
+      },
+      {
+        id: 'tuhin', name: 'তুহিন', bikeName: 'Commuter Bike', title: 'নাইট চিলার',
+        bikeStyle: 'commuter', bikeColor: 0x374151, bikeAccent: 0x22c55e,
+        shirtColor: 0x14532d, skinColor: 0xdca574, hairColor: 0x1c1917,
+        longHair: true, leafLogo: true, exhaustPitch: 98, dotColor: '#84cc16'
+      }
+    ];
+
+    const LANDMARKS = [
+      { dist: 0,    title: 'মাইজদী বাস স্ট্যান্ড', sub: 'মামার চায়ের দোকান • স্টার্ট লাইন', color: '#b45309', type: 'gate',
+        voice: { bn: 'মাইজদী বাস স্ট্যান্ড! রেস শুরু, সব শালারে পিছে ফালা!', rom: 'Maijdee Bus Stand! Race shuru, shob shalare piche fala!' } },
+      { dist: 650,  title: 'সোনালী ব্যাংক পিএলসি, মাইজদী', sub: 'এটিএম বুথ • মেইন রোড', color: '#15803d', side: -1, type: 'building',
+        voice: { bn: 'সোনালী ব্যাংক মোড়! গাড়ি চিপায় ঢুকা, ভয় পাইলে বাড়ি যা!', rom: 'Sonali Bank mor! Gari chipay dhuka, bhoy paile bari ja!' } },
+      { dist: 1350, title: 'মাইজদী সুপার মার্কেট', sub: 'মোবাইল • ফ্যাশন • শপিং কমপ্লেক্স', color: '#be123c', side: 1, type: 'market',
+        voice: { bn: 'সুপার মার্কেট সামনে! জ্যাম কাইটা দে, থামলে হোগা মারা খাবি!', rom: 'Super Market shamne! Jam kaita de, thamle hoga mara khabi!' } },
+      { dist: 2050, title: 'মাইজদী বাজার', sub: 'পৌর বাজার • নোয়াখালী সদর', color: '#0369a1', side: -1, type: 'bazar',
+        voice: { bn: 'মাইজদী বাজার! রিকশা আর গরু বাঁচাইয়া টান দে!', rom: 'Maijdee Bazar! Rickshaw ar goru bachaiya tan de!' } },
+      { dist: 2750, title: 'টাউন হল মোড়', sub: 'নোয়াখালী টাউন হল জংশন', color: '#7e22ce', side: 1, type: 'townhall',
+        voice: { bn: 'টাউন হল মোড়! শেষ চক্কর, নাইট্রো মাইরা ফাটায়া দে!', rom: 'Town Hall mor! Shesh chokkor, nitro maira fataya de!' } },
+      { dist: 3500, title: 'জজ কোর্ট / জেলা প্রশাসকের কার্যালয়', sub: '🏁 ফিনিশ লাইন 🏁', color: '#ca8a04', type: 'finish',
+        voice: { bn: 'জজ কোর্ট ফিনিশ লাইন! বাপ কেডা দেইখ্যা নে!', rom: 'Judge Court finish line! Bap keda deikhya ne!' } }
+    ];
+
+    // Raw Bengali & Noakhali street road-rage profanity with Romanized fallback
+    const GALI_BANK = {
+      crash: [
+        { bn: 'ঐ মাদারচোদ! চোখ কানা নাকি তোর?', rom: 'Oi madarchod! Chokh kana naki tor?' },
+        { bn: 'খানকির পোলা! দেইখ্যা বাইক চালাইতে পারস না?', rom: 'Khankir pola! Deikhya bike chalaite parosh na?' },
+        { bn: 'চুদির ভাই! মাইজদীর রাস্তায় মরতে আইছস?', rom: 'Chudir bhai! Maijdeer rastay morte aichosh?' },
+        { bn: 'শালার বাচ্চা! তোর বাপের রাস্তা পাইছস?', rom: 'Shalar baccha! Tor baper rasta paichosh?' },
+        { bn: 'বালছাল ড্রাইভিং করস ক্যান রে হারামজাদা!', rom: 'Balchal driving korosh keno re haramjada!' },
+        { bn: 'হোগা মাইরা দিমু শালার পোলা, সাইড দে!', rom: 'Hoga maira dimu shalar pola, side de!' }
+      ],
+      kick: [
+        { bn: 'ভোদাই, লাথি খাইয়া রাস্তায় ফইড়া থাক!', rom: 'Bhodai, lathi khaiya rastay foira thak!' },
+        { bn: 'নে মাদারচোদ, এক লাথিতে গাড়ির নিচে যা!', rom: 'Ne madarchod, ek lathite garir niche ja!' },
+        { bn: 'চোদনা, আমার লগে টক্কর দিতে আইছস?', rom: 'Chodna, amar loge tokkor dite aichosh?' },
+        { bn: 'খা লাথি খানকির পোলা, মাইজদী চিনস?', rom: 'Kha lathi khankir pola, Maijdee chinosh?' }
+      ],
+      horn: [
+        { bn: 'অ্যাই মাগির পোলা, রাস্তা ছাড়!', rom: 'Ei magir pola, rasta char!' },
+        { bn: 'সর শালার চুদানির পোলা, হর্ন শুনস না?', rom: 'Shor shalar chudanir pola, horn shunosh na?' },
+        { bn: 'এই শুয়োরের বাচ্চা, মাঝ রাস্তায় খাড়াইছস ক্যান?', rom: 'Ei shuyorer baccha, majh rastay kharaichosh keno?' },
+        { bn: 'বেশি বাড়াবাড়ি করলে হোগা ফাটামু, সাইড দে!', rom: 'Beshi barabari korle hoga fatamu, side de!' }
+      ],
+      pothole: [
+        { bn: 'দূর বাল! রাস্তার এই গর্তে পড়লাম, কোন শালা নেতা এই রাস্তা বানাইছে!', rom: 'Dur bal! Rastar ei gorte porlam, kon shala neta ei rasta banaiche!' },
+        { bn: 'ধুত চুদির ভাই, পুরা বাইকটা ভাইঙ্গা গেলো!', rom: 'Dhut chudir bhai, pura biketa bhainga gelo!' },
+        { bn: 'খানকির রাস্তা, খালি গর্ত আর গর্ত!', rom: 'Khankir rasta, khali gorto ar gorto!' }
+      ]
+    };
+
+    const SHOP_NAMES = [
+      { t: 'মায়ের দোয়া ফার্মেসি', c: '#0f766e' },
+      { t: 'বিকাশ / নগদ এজেন্ট', c: '#be185d' },
+      { t: 'মাইজদী বিরিয়ানি হাউজ', c: '#b45309' },
+      { t: 'ভাই ভাই চা স্টল', c: '#1d4ed8' },
+      { t: 'হোটেল নোয়াখালী', c: '#7c2d12' },
+      { t: 'মাইজদী মোবাইল জোন', c: '#4338ca' },
+      { t: 'নিউ সুপার টেইলার্স', c: '#047857' },
+      { t: 'বিসমিল্লাহ হার্ডওয়্যার', c: '#991b1b' }
+    ];
+
+    const customFaceTextures = {};
+    const customFaceUrls = {};
+    let selectedCharId = 'dipu';
+    let timeOfDay = 'day';       // 'day' | 'sunset' | 'night'
+    let difficulty = 'hard';     // 'hard' | 'insane'
+
+    // =========================================================
+    // 2. DUAL-ENGINE SUPER LOUD VOICE + AUDIO MIXER + AUTO-DUCK
+    // =========================================================
+    let audioCtx = null;
+    let voiceMasterGain = null;
+    let voiceCompressor = null;
+    let engineOsc = null;
+    let engineGain = null;
+    let isMuted = false;
+    let isVoiceSpeaking = false;
+
+    const mixer = {
+      voice: 1.0,  // 100% default (boosted up to 3.0x GainNode!)
+      sfx: 0.5,    // 50% default
+      engine: 0.12 // 12% default (auto-ducks to 2% when voice speaks)
+    };
+
+    const ttsCache = new Map(); // key: bn text -> AudioBuffer
+    let currentVoiceSource = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          audioCtx = new AC();
+          voiceCompressor = audioCtx.createDynamicsCompressor();
+          voiceCompressor.threshold.value = -10;
+          voiceCompressor.knee.value = 12;
+          voiceCompressor.ratio.value = 12;
+          voiceCompressor.attack.value = 0.003;
+          voiceCompressor.release.value = 0.15;
+
+          voiceMasterGain = audioCtx.createGain();
+          voiceMasterGain.gain.value = 2.8 * mixer.voice;
+
+          voiceMasterGain.connect(voiceCompressor);
+          voiceCompressor.connect(audioCtx.destination);
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    // Unlock audio on very first user interaction
+    function unlockAudioOnce() {
+      initAudio();
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.getVoices(); } catch (e) {}
+      }
+      prefetchCoreGalis();
+    }
+    window.addEventListener('touchstart', unlockAudioOnce, { once: true, passive: true });
+    window.addEventListener('click', unlockAudioOnce, { once: true });
+
+    function base64ToArrayBuffer(base64) {
+      const bin = atob(base64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    async function fetchGeminiTTS(textBn, timeoutMs = 1200) {
+      if (ttsCache.has(textBn)) return ttsCache.get(textBn);
+      const apiKey = ""; // Runtime-provided
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: `Say angrily and loudly in Bangladeshi street Bengali accent: ${textBn}` }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: "Fenrir" } }
+          }
+        },
+        model: "gemini-2.5-flash-preview-tts"
+      };
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        const json = await res.json();
+        const part = json?.candidates?.[0]?.content?.parts?.[0];
+        const b64 = part?.inlineData?.data;
+        const mime = part?.inlineData?.mimeType || '';
+        if (!b64 || !mime.startsWith('audio/')) return null;
+
+        initAudio();
+        if (!audioCtx) return null;
+        const rateMatch = mime.match(/rate=(\d+)/);
+        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        const pcmBuf = base64ToArrayBuffer(b64);
+        const int16 = new Int16Array(pcmBuf);
+        const audioBuf = audioCtx.createBuffer(1, int16.length, sampleRate);
+        const ch = audioBuf.getChannelData(0);
+        for (let i = 0; i < int16.length; i++) ch[i] = int16[i] / 32768.0;
+
+        ttsCache.set(textBn, audioBuf);
+        return audioBuf;
+      } catch (e) {
+        clearTimeout(timer);
+        return null;
+      }
+    }
+
+    let prefetched = false;
+    function prefetchCoreGalis() {
+      if (prefetched) return;
+      prefetched = true;
+      const core = [
+        GALI_BANK.crash[0].bn,
+        GALI_BANK.kick[0].bn,
+        GALI_BANK.horn[0].bn,
+        LANDMARKS[0].voice.bn
+      ];
+      core.forEach((txt, idx) => {
+        setTimeout(() => { fetchGeminiTTS(txt, 3500).catch(() => {}); }, idx * 700);
+      });
+    }
+
+    function playWebSpeechFallback(entry, onDone) {
+      if (!('speechSynthesis' in window)) {
+        if (onDone) onDone();
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const voices = window.speechSynthesis.getVoices() || [];
+        const bnVoice = voices.find(v => v.lang && (v.lang.toLowerCase().startsWith('bn')));
+        const hiVoice = voices.find(v => v.lang && (v.lang.toLowerCase().startsWith('hi')));
+        const chosen = bnVoice || hiVoice || voices[0] || null;
+
+        const useText = bnVoice ? entry.bn : entry.rom;
+        const u = new SpeechSynthesisUtterance(useText);
+        if (chosen) u.voice = chosen;
+        u.lang = bnVoice ? bnVoice.lang : (hiVoice ? 'hi-IN' : 'en-US');
+        u.volume = Math.min(1.0, mixer.voice);
+        u.rate = 1.05;
+        u.pitch = 0.95;
+
+        isVoiceSpeaking = true;
+        u.onend = () => { isVoiceSpeaking = false; if (onDone) onDone(); };
+        u.onerror = () => { isVoiceSpeaking = false; if (onDone) onDone(); };
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        isVoiceSpeaking = false;
+        if (onDone) onDone();
+      }
+    }
+
+    async function speakLoudVoice(entry, onDone) {
+      if (isMuted || mixer.voice <= 0.01) {
+        if (onDone) onDone();
+        return;
+      }
+      initAudio();
+
+      // Stop any previous voice clip
+      if (currentVoiceSource) {
+        try { currentVoiceSource.stop(); } catch (e) {}
+        currentVoiceSource = null;
+      }
+
+      // 1) Try cached or fast Gemini TTS (1200ms timeout)
+      let buf = ttsCache.get(entry.bn);
+      if (!buf) {
+        buf = await fetchGeminiTTS(entry.bn, 1200);
+      }
+
+      if (buf && audioCtx && voiceMasterGain) {
+        try {
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          voiceMasterGain.gain.setTargetAtTime(2.9 * mixer.voice, audioCtx.currentTime, 0.01);
+          src.connect(voiceMasterGain);
+          currentVoiceSource = src;
+          isVoiceSpeaking = true;
+          src.onended = () => {
+            if (currentVoiceSource === src) currentVoiceSource = null;
+            isVoiceSpeaking = false;
+            if (onDone) onDone();
+          };
+          src.start(0);
+          return;
+        } catch (e) {
+          isVoiceSpeaking = false;
+        }
+      }
+
+      // 2) Instant Fallback to Web Speech API
+      playWebSpeechFallback(entry, onDone);
+    }
+
+    // Engine & SFX
+    function startEngineSound(basePitch = 100) {
+      if (isMuted) return;
+      initAudio();
+      if (!audioCtx) return;
+      stopEngineSound();
+      try {
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+        engineOsc.type = 'sawtooth';
+        engineOsc.frequency.value = basePitch * 0.6;
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+        engineGain.gain.value = 0.02;
+        engineOsc.connect(filter);
+        filter.connect(engineGain);
+        engineGain.connect(audioCtx.destination);
+        engineOsc.start();
+      } catch (e) {}
+    }
+
+    function updateEngineSound(speedRatio, basePitch = 100) {
+      if (!engineOsc || !engineGain || isMuted) return;
+      try {
+        const duckMult = isVoiceSpeaking ? 0.02 : mixer.engine;
+        const targetVol = (0.04 + speedRatio * 0.07) * duckMult;
+        engineOsc.frequency.setTargetAtTime(basePitch * (0.55 + speedRatio * 1.65), audioCtx.currentTime, 0.05);
+        engineGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.04);
+      } catch (e) {}
+    }
+
+    function stopEngineSound() {
+      if (engineOsc) { try { engineOsc.stop(); engineOsc.disconnect(); } catch (e) {} engineOsc = null; }
+      if (engineGain) { try { engineGain.disconnect(); } catch (e) {} engineGain = null; }
+    }
+
+    function playHornSound() {
+      if (isMuted || mixer.sfx <= 0.01) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const vol = 0.09 * mixer.sfx;
+      [0, 0.15].forEach(off => {
+        [440, 554].forEach(freq => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, now + off);
+          g.gain.setValueAtTime(vol, now + off);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.12);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now + off);
+          osc.stop(now + off + 0.13);
+        });
+      });
+    }
+
+    function playKickSound(hit = false) {
+      if (isMuted || mixer.sfx <= 0.01) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = hit ? 'sawtooth' : 'sine';
+      osc.frequency.setValueAtTime(hit ? 220 : 320, now);
+      osc.frequency.exponentialRampToValueAtTime(hit ? 45 : 90, now + 0.18);
+      g.gain.setValueAtTime((hit ? 0.25 : 0.12) * mixer.sfx, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    }
+
+    function playCrashSound() {
+      if (isMuted || mixer.sfx <= 0.01) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const dur = 0.42;
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.28));
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.28 * mixer.sfx, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(g);
+      g.connect(audioCtx.destination);
+      src.start(now);
+    }
+
+    function playBeep(freq = 600, dur = 0.14) {
+      if (isMuted || mixer.sfx <= 0.01) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.14 * mixer.sfx, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    let lastShoutTime = 0;
+    function triggerGali(category, sender = 'মাইজদী রোড', customEntry = null, force = false) {
+      const now = Date.now();
+      if (!force && now - lastShoutTime < 1500) return;
+      lastShoutTime = now;
+
+      let entry = customEntry;
+      if (!entry) {
+        const list = GALI_BANK[category] || GALI_BANK.crash;
+        entry = list[Math.floor(Math.random() * list.length)];
+      }
+
+      const container = document.getElementById('speechContainer');
+      const div = document.createElement('div');
+      div.className = 'speech-pop bg-amber-400 text-slate-950 px-4 py-2 rounded-2xl border-4 border-slate-950 shadow-2xl text-center max-w-full';
+      div.innerHTML = `<div class="text-[11px] font-black text-rose-800">${sender}:</div><div class="text-sm sm:text-base font-bold leading-snug">"${entry.bn}"</div>`;
+      container.innerHTML = '';
+      container.appendChild(div);
+      setTimeout(() => { if (div.parentNode === container) div.remove(); }, 3200);
+
+      speakLoudVoice(entry);
+    }
+
+    // =========================================================
+    // 3. THREE.JS 3D SCENE, LIGHTING MODES & TEXTURES
+    // =========================================================
+    const container = document.getElementById('threeContainer');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 480);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 1.0);
+    scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.25);
+    sunLight.position.set(40, 85, 45);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 512;
+    sunLight.shadow.mapSize.height = 512;
+    scene.add(sunLight);
+
+    const playerHeadlight = new THREE.SpotLight(0xfff7ed, 0, 55, Math.PI / 4, 0.5, 1.2);
+    scene.add(playerHeadlight);
+    scene.add(playerHeadlight.target);
+
+    function applyLightingMode(mode) {
+      timeOfDay = mode;
+      if (mode === 'day') {
+        scene.background = new THREE.Color(0x5ec2f5);
+        scene.fog = new THREE.Fog(0x93d5f8, 110, 390);
+        hemiLight.color.setHex(0xe0f2fe);
+        hemiLight.groundColor.setHex(0x3f6212);
+        hemiLight.intensity = 1.05;
+        sunLight.color.setHex(0xfffbeb);
+        sunLight.intensity = 1.25;
+        playerHeadlight.intensity = 0;
+      } else if (mode === 'sunset') {
+        scene.background = new THREE.Color(0xf97316);
+        scene.fog = new THREE.Fog(0xfb923c, 95, 340);
+        hemiLight.color.setHex(0xfed7aa);
+        hemiLight.groundColor.setHex(0x451a03);
+        hemiLight.intensity = 0.85;
+        sunLight.color.setHex(0xfb923c);
+        sunLight.intensity = 1.1;
+        playerHeadlight.intensity = 1.2;
+      } else {
+        scene.background = new THREE.Color(0x020617);
+        scene.fog = new THREE.Fog(0x0f172a, 75, 290);
+        hemiLight.color.setHex(0x1e293b);
+        hemiLight.groundColor.setHex(0x020617);
+        hemiLight.intensity = 0.45;
+        sunLight.color.setHex(0x60a5fa);
+        sunLight.intensity = 0.35;
+        playerHeadlight.intensity = 3.2;
+      }
+      document.querySelectorAll('.time-btn').forEach(b => {
+        const active = b.dataset.time === mode;
+        b.className = `time-btn px-2 py-1 rounded-lg ${active ? 'bg-amber-500 text-slate-950' : 'text-slate-300'}`;
+      });
+    }
+    applyLightingMode('day');
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function createSignTexture(title, sub, bgColor = '#1e293b', textColor = '#ffffff') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 160;
+      const g = c.getContext('2d');
+      g.fillStyle = bgColor;
+      g.fillRect(0, 0, 512, 160);
+      g.strokeStyle = '#fbbf24';
+      g.lineWidth = 10;
+      g.strokeRect(5, 5, 502, 150);
+      g.fillStyle = textColor;
+      g.font = 'bold 40px "Hind Siliguri", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(title, 256, sub ? 60 : 82);
+      if (sub) {
+        g.fillStyle = '#fde047';
+        g.font = 'bold 24px "Hind Siliguri", sans-serif';
+        g.fillText(sub, 256, 118);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createSmallNameSprite(name, colorHex = '#fbbf24') {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      g.beginPath();
+      g.roundRect(24, 10, 208, 44, 14);
+      g.fill();
+      g.strokeStyle = colorHex;
+      g.lineWidth = 3;
+      g.stroke();
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 26px "Hind Siliguri", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(name, 128, 33);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(1.55, 0.4, 1); // Tiny so road stays super clear
+      return sp;
+    }
+
+    function createRoadTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#273142';
+      g.fillRect(0, 0, 512, 512);
+      // Yellow outer lines
+      g.fillStyle = '#facc15';
+      g.fillRect(14, 0, 12, 512);
+      g.fillRect(486, 0, 12, 512);
+      // Red/White curbs
+      for (let y = 0; y < 512; y += 64) {
+        g.fillStyle = (y / 64) % 2 === 0 ? '#dc2626' : '#ffffff';
+        g.fillRect(0, y, 12, 64);
+        g.fillRect(500, y, 12, 64);
+      }
+      // Dashed lane dividers
+      g.fillStyle = '#ffffff';
+      [134, 256, 378].forEach(x => {
+        for (let y = 16; y < 512; y += 96) g.fillRect(x - 5, y, 10, 52);
+      });
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, TRACK_LENGTH / 18);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    // =========================================================
+    // 4. DENSE 3D MAIJDEE CITY (OBJECT-POOLED) + 6 LANDMARKS
+    // =========================================================
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    // Ground
+    const groundMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(340, TRACK_LENGTH + 500),
+      new THREE.MeshLambertMaterial({ color: 0x2d6a30 })
+    );
+    groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.position.set(0, -0.08, -TRACK_LENGTH / 2);
+    groundMesh.receiveShadow = true;
+    worldGroup.add(groundMesh);
+
+    // Sidewalks on both sides
+    const sidewalkMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+    [-1, 1].forEach(side => {
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.22, TRACK_LENGTH + 400), sidewalkMat);
+      sw.position.set(side * (ROAD_WIDTH / 2 + 1.85), 0.05, -TRACK_LENGTH / 2);
+      worldGroup.add(sw);
+    });
+
+    // Asphalt Road
+    const roadMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(ROAD_WIDTH, TRACK_LENGTH + 400),
+      new THREE.MeshLambertMaterial({ map: createRoadTexture() })
+    );
+    roadMesh.rotation.x = -Math.PI / 2;
+    roadMesh.position.set(0, 0, -TRACK_LENGTH / 2);
+    roadMesh.receiveShadow = true;
+    worldGroup.add(roadMesh);
+
+    // Object-Pooled Dense 2-5 Story Maijdee City Buildings, Shops, Lamps & Trees
+    const cityPool = [];
+    const CITY_CHUNK_SPACING = 22;
+    const CITY_POOL_COUNT = 20; // Covers 440m ahead/behind seamlessly
+    const bldgColors = [0xfef3c7, 0xdbeafe, 0xfce7f3, 0xdcfce7, 0xffedd5, 0xe2e8f0, 0xf3e8ff];
+    const shopSignTextures = SHOP_NAMES.map(s => createSignTexture(s.t, '', s.c));
+    const windowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+    const leafMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+    const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+
+    function createCityChunk(index) {
+      const chunk = new THREE.Group();
+      [-1, 1].forEach((side, sIdx) => {
+        const floors = 2 + ((index + sIdx) % 4); // 2 to 5 stories
+        const bh = floors * 3.4;
+        const bw = 10 + ((index * 3 + sIdx) % 5);
+        const bd = 14;
+        const col = bldgColors[(index + sIdx * 3) % bldgColors.length];
+        const bldg = new THREE.Mesh(
+          new THREE.BoxGeometry(bw, bh, bd),
+          new THREE.MeshLambertMaterial({ color: col })
+        );
+        bldg.position.set(side * (ROAD_WIDTH / 2 + 4.2 + bw / 2), bh / 2, 0);
+        chunk.add(bldg);
+
+        // Glowing shopfront sign
+        const sTex = shopSignTextures[(index + sIdx * 2) % shopSignTextures.length];
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(7.2, 2.0),
+          new THREE.MeshBasicMaterial({ map: sTex })
+        );
+        sign.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+        sign.position.set(side * (ROAD_WIDTH / 2 + 4.05), 3.4, 0);
+        chunk.add(sign);
+
+        // Windows facing road
+        for (let f = 1; f < floors; f++) {
+          const win = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.3), windowMat);
+          win.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+          win.position.set(side * (ROAD_WIDTH / 2 + 4.08), f * 3.2 + 2.2, 0);
+          chunk.add(win);
+        }
+
+        // Street Lamp & Palm Tree
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8.5, 6), poleMat);
+        pole.position.set(side * (ROAD_WIDTH / 2 + 1.1), 4.25, -7);
+        chunk.add(pole);
+
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), lampBulbMat);
+        bulb.position.set(side * (ROAD_WIDTH / 2 + 0.4), 8.4, -7);
+        chunk.add(bulb);
+
+        if ((index + sIdx) % 2 === 0) {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 7.5, 6), trunkMat);
+          trunk.position.set(side * (ROAD_WIDTH / 2 + 2.6), 3.75, 6);
+          const crown = new THREE.Mesh(new THREE.ConeGeometry(2.4, 2.8, 7), leafMat);
+          crown.position.set(side * (ROAD_WIDTH / 2 + 2.6), 8.2, 6);
+          chunk.add(trunk, crown);
+        }
+      });
+
+      // Overhead wire across road
+      const wire = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, ROAD_WIDTH + 2.5, 4),
+        new THREE.MeshBasicMaterial({ color: 0x0f172a })
+      );
+      wire.rotation.z = Math.PI / 2;
+      wire.position.set(0, 8.3, -7);
+      chunk.add(wire);
+
+      return chunk;
+    }
+
+    for (let i = 0; i < CITY_POOL_COUNT; i++) {
+      const ch = createCityChunk(i);
+      ch.position.z = 20 - i * CITY_CHUNK_SPACING;
+      worldGroup.add(ch);
+      cityPool.push(ch);
+    }
+
+    function updateCityPool(refZ) {
+      const totalSpan = CITY_POOL_COUNT * CITY_CHUNK_SPACING;
+      for (const ch of cityPool) {
+        if (ch.position.z > refZ + 35) {
+          ch.position.z -= totalSpan;
+        } else if (ch.position.z < refZ - totalSpan + 35) {
+          ch.position.z += totalSpan;
+        }
+      }
+    }
+
+    // 6 Giant 3D Landmarks
+    LANDMARKS.forEach(lm => {
+      const zPos = -lm.dist;
+      if (lm.type === 'gate' || lm.type === 'finish') {
+        const arch = new THREE.Group();
+        const pillarMat = new THREE.MeshLambertMaterial({ color: lm.type === 'finish' ? 0xeab308 : 0x0284c7 });
+        const pL = new THREE.Mesh(new THREE.BoxGeometry(1.5, 10.5, 1.5), pillarMat);
+        pL.position.set(-ROAD_WIDTH / 2 - 1.1, 5.25, 0);
+        const pR = pL.clone();
+        pR.position.x = ROAD_WIDTH / 2 + 1.1;
+        arch.add(pL, pR);
+
+        const banner = new THREE.Mesh(
+          new THREE.BoxGeometry(ROAD_WIDTH + 4, 3.5, 0.7),
+          new THREE.MeshBasicMaterial({ map: createSignTexture(lm.title, lm.sub, lm.color) })
+        );
+        banner.position.set(0, 9.6, 0);
+        arch.add(banner);
+        arch.position.set(0, 0, zPos);
+        worldGroup.add(arch);
+      } else {
+        const bldg = new THREE.Group();
+        const sign = new THREE.Mesh(
+          new THREE.BoxGeometry(ROAD_WIDTH + 2, 3.0, 0.5),
+          new THREE.MeshBasicMaterial({ map: createSignTexture(lm.title, lm.sub, lm.color) })
+        );
+        sign.position.set(0, 10.5, 0);
+        bldg.add(sign);
+        bldg.position.set(0, 0, zPos);
+        worldGroup.add(bldg);
+      }
+    });
+
+    // =========================================================
+    // 5. 3D MOTORCYCLE & RIDER BUILDER (WITH 3D KICK LEG + FLAME)
+    // =========================================================
+    function build3DBikeAndRider(char, isPlayer = false) {
+      const group = new THREE.Group();
+      const wheelMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 });
+      const bodyMat = new THREE.MeshStandardMaterial({ color: char.bikeColor, metalness: 0.55, roughness: 0.3 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: char.bikeAccent, metalness: 0.4, roughness: 0.35 });
+
+      const rearW = char.bikeStyle === 'superbike' ? 0.42 : 0.28;
+      const rearWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, rearW, 12), wheelMat);
+      rearWheel.rotation.z = Math.PI / 2;
+      rearWheel.position.set(0, 0.45, 0.95);
+      group.add(rearWheel);
+
+      const frontWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.24, 12), wheelMat);
+      frontWheel.rotation.z = Math.PI / 2;
+      frontWheel.position.set(0, 0.45, -1.05);
+      group.add(frontWheel);
+
+      const engine = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 1.15), chromeMat);
+      engine.position.set(0, 0.65, 0);
+      group.add(engine);
+
+      const tankW = char.bikeStyle === 'superbike' ? 0.68 : 0.54;
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(tankW, 0.42, 1.38), bodyMat);
+      tank.position.set(0, 1.05, -0.15);
+      group.add(tank);
+
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.26, 0.85), accentMat);
+      tail.position.set(0, 1.02, 0.85);
+      group.add(tail);
+
+      const tailLight = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.08), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+      tailLight.position.set(0, 1.02, 1.3);
+      group.add(tailLight);
+
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.95, 6), chromeMat);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, 1.32, -0.75);
+      group.add(bar);
+
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.1, 8), chromeMat);
+      exhaust.rotation.x = Math.PI / 2;
+      exhaust.position.set(0.32, 0.52, 0.75);
+      group.add(exhaust);
+
+      // Nitro Blue Exhaust Flame
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16, 1.1, 8),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9, visible: false })
+      );
+      flame.rotation.x = Math.PI / 2;
+      flame.position.set(0.32, 0.52, 1.8);
+      group.add(flame);
+      group.userData.flame = flame;
+
+      // Rider Torso
+      let shirtMat;
+      if (char.shirtColor === 'printed') {
+        const pc = document.createElement('canvas');
+        pc.width = 64; pc.height = 64;
+        const pg = pc.getContext('2d');
+        pg.fillStyle = '#0ea5e9'; pg.fillRect(0, 0, 64, 64);
+        pg.fillStyle = '#facc15'; pg.fillRect(8, 8, 12, 12); pg.fillRect(38, 36, 12, 12);
+        pg.fillStyle = '#f43f5e'; pg.fillRect(36, 10, 12, 12); pg.fillRect(10, 38, 12, 12);
+        shirtMat = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(pc) });
+      } else if (char.leafLogo) {
+        const lc = document.createElement('canvas');
+        lc.width = 64; lc.height = 64;
+        const lg = lc.getContext('2d');
+        lg.fillStyle = '#14532d'; lg.fillRect(0, 0, 64, 64);
+        lg.fillStyle = '#22c55e';
+        lg.beginPath(); lg.arc(32, 32, 16, 0, Math.PI * 2); lg.fill();
+        shirtMat = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(lc) });
+      } else {
+        shirtMat = new THREE.MeshLambertMaterial({ color: char.shirtColor });
+      }
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.84, 0.38), shirtMat);
+      torso.position.set(0, 1.62, 0.22);
+      torso.rotation.x = 0.24;
+      group.add(torso);
+
+      // 3D Kick Leg Pivot (Extends outward on Kick!)
+      const legPivot = new THREE.Group();
+      legPivot.position.set(0, 1.15, 0.25);
+      const legMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.72, 0.22),
+        new THREE.MeshLambertMaterial({ color: 0x0f172a })
+      );
+      legMesh.position.set(0.32, -0.32, 0);
+      legPivot.add(legMesh);
+      group.add(legPivot);
+      group.userData.legPivot = legPivot;
+
+      // Head & Hair
+      const headY = 2.34;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 12), new THREE.MeshLambertMaterial({ color: char.skinColor }));
+      head.position.set(0, headY, 0.12);
+      group.add(head);
+
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.285, 10, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        new THREE.MeshLambertMaterial({ color: char.hairColor })
+      );
+      hair.position.set(0, headY + 0.02, 0.12);
+      group.add(hair);
+
+      if (char.longHair) {
+        const backHair = new THREE.Mesh(
+          new THREE.BoxGeometry(0.36, 0.48, 0.14),
+          new THREE.MeshLambertMaterial({ color: char.hairColor })
+        );
+        backHair.position.set(0, headY - 0.18, 0.36);
+        backHair.rotation.x = 0.35;
+        group.add(backHair);
+      }
+
+      // Circular Face Photo Plate
+      const facePlate = new THREE.Mesh(
+        new THREE.CircleGeometry(0.32, 20),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, visible: false, side: THREE.DoubleSide })
+      );
+      facePlate.position.set(0, headY, 0.42);
+      group.add(facePlate);
+      group.userData.facePlate = facePlate;
+
+      // NO IGN above player's own head! Tiny IGN for rivals that hides within 8m
+      if (!isPlayer) {
+        const nameSp = createSmallNameSprite(char.name, char.dotColor);
+        nameSp.position.set(0, headY + 0.55, 0.12);
+        group.add(nameSp);
+        group.userData.nameSp = nameSp;
+      }
+
+      return group;
+    }
+
+    function applyCustomFaceToMesh(group, charId) {
+      const fp = group?.userData?.facePlate;
+      if (!fp) return;
+      if (customFaceTextures[charId]) {
+        fp.material.map = customFaceTextures[charId];
+        fp.material.visible = true;
+        fp.material.needsUpdate = true;
+      } else {
+        fp.material.visible = false;
+      }
+    }
+
+    // =========================================================
+    // 6. DETAILED 3D TRAFFIC, COWS, SPARKS & HAZARDS
+    // =========================================================
+    const trafficGroup = new THREE.Group();
+    scene.add(trafficGroup);
+    const hazardGroup = new THREE.Group();
+    scene.add(hazardGroup);
+    const sparkGroup = new THREE.Group();
+    scene.add(sparkGroup);
+
+    const busSignTex = createSignTexture('একুশে এক্সপ্রেস', 'মাইজদী ⇄ ঢাকা', '#dc2626');
+    const truckSignTex = createSignTexture('মায়ের দোয়া', 'টাটা ট্রাক', '#1e3a8a');
+
+    function createTrafficMesh(type) {
+      const g = new THREE.Group();
+      const wheelMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+      const wheels = [];
+
+      if (type === 'bus') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.75, 3.1, 8.2), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+        body.position.y = 1.85;
+        g.add(body);
+        const stripeR = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.65, 8.22), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+        stripeR.position.y = 1.1;
+        const stripeG = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.45, 8.22), new THREE.MeshBasicMaterial({ color: 0x16a34a }));
+        stripeG.position.y = 0.65;
+        g.add(stripeR, stripeG);
+        const win = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.9, 6.8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+        win.position.y = 2.45;
+        g.add(win);
+        const rack = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 6.5), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+        rack.position.y = 3.55;
+        g.add(rack);
+        const board = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.7), new THREE.MeshBasicMaterial({ map: busSignTex }));
+        board.position.set(0, 2.95, 4.12);
+        g.add(board);
+        // 6 Wheels
+        [-1.35, 1.35].forEach(wx => {
+          [-2.6, 1.8, 3.0].forEach(wz => {
+            const w = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.28, 10), wheelMat);
+            w.rotation.z = Math.PI / 2;
+            w.position.set(wx, 0.48, wz);
+            g.add(w);
+            wheels.push(w);
+          });
+        });
+      } else if (type === 'truck') {
+        const cargo = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 5.2), new THREE.MeshLambertMaterial({ color: 0x1d4ed8 }));
+        cargo.position.set(0, 1.8, 0.8);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.1, 2.2), new THREE.MeshLambertMaterial({ color: 0xeab308 }));
+        cab.position.set(0, 1.55, -2.9);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.7), new THREE.MeshBasicMaterial({ map: truckSignTex }));
+        sign.position.set(0, 2.5, 3.42);
+        g.add(cargo, cab, sign);
+      } else if (type === 'cng') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.58, 1.45, 2.55), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
+        body.position.y = 0.95;
+        const hood = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.38, 2.4), new THREE.MeshLambertMaterial({ color: 0x111827 }));
+        hood.position.y = 1.82;
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.05), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+        plate.position.set(0, 0.65, 1.3);
+        g.add(body, hood, plate);
+        // 3 Wheels
+        [[0, -1.0], [-0.75, 0.9], [0.75, 0.9]].forEach(([wx, wz]) => {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.18, 8), wheelMat);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(wx, 0.32, wz);
+          g.add(w);
+          wheels.push(w);
+        });
+      } else if (type === 'microbus') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.85, 4.6), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+        body.position.y = 1.15;
+        const win = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.65, 3.6), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+        win.position.y = 1.5;
+        g.add(body, win);
+      } else if (type === 'easybike') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.65, 2.6), new THREE.MeshLambertMaterial({ color: 0x0284c7 }));
+        body.position.y = 1.0;
+        g.add(body);
+      } else if (type === 'cow') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.9, 1.7), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+        body.position.y = 0.95;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.55), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+        head.position.set(0, 1.35, -0.95);
+        g.add(body, head);
+      } else {
+        // Rickshaw
+        const hood = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.4, 1.6), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+        hood.position.y = 1.05;
+        g.add(hood);
+      }
+      g.userData.wheels = wheels;
+      return g;
+    }
+
+    const activeSparks = [];
+    function spawnSparks(x, y, z) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), mat);
+        m.position.set(x, y, z);
+        sparkGroup.add(m);
+        activeSparks.push({
+          mesh: m,
+          vx: (Math.random() - 0.5) * 10,
+          vy: 2 + Math.random() * 6,
+          vz: (Math.random() - 0.5) * 10,
+          life: 0.45
+        });
+      }
+    }
+
+    // =========================================================
+    // 7. LIVE 3D SHOWCASE ON HOME SCREEN
+    // =========================================================
+    const showcaseGroup = new THREE.Group();
+    scene.add(showcaseGroup);
+    let showcaseMesh = null;
+
+    function updateShowcase3D() {
+      if (showcaseMesh) showcaseGroup.remove(showcaseMesh);
+      const ch = CHARACTERS.find(c => c.id === selectedCharId) || CHARACTERS[0];
+      showcaseMesh = build3DBikeAndRider(ch, true);
+      applyCustomFaceToMesh(showcaseMesh, ch.id);
+      showcaseGroup.add(showcaseMesh);
+      showcaseGroup.position.set(0, 0.05, -8);
+
+      document.getElementById('showcaseName').textContent = ch.name;
+      document.getElementById('showcaseBike').textContent = ch.bikeName;
+      document.getElementById('showcaseTitle').textContent = ch.title;
+    }
+
+    // =========================================================
+    // 8. GAME STATE, CONTROLS & RACE INITIALIZATION
+    // =========================================================
+    const controls = { left: false, right: false, brake: false, nitro: false };
+
+    const gameState = {
+      phase: 'home',
+      isMultiplayer: false,
+      roomCode: null,
+      isHost: false,
+      remotePlayers: {},
+      racers: [],
+      traffic: [],
+      hazards: [],
+      passedLandmarks: new Set(),
+      startTime: 0,
+      shakeTimer: 0,
+      crashCount: 0
+    };
+
+    const racersGroup = new THREE.Group();
+    scene.add(racersGroup);
+
+    function spawnTrafficAndHazards() {
+      while (trafficGroup.children.length) trafficGroup.remove(trafficGroup.children[0]);
+      while (hazardGroup.children.length) hazardGroup.remove(hazardGroup.children[0]);
+      gameState.traffic = [];
+      gameState.hazards = [];
+
+      const types = [
+        { type: 'cng', label: 'সিএনজি ড্রাইভার', speed: 44, hw: 0.9 },
+        { type: 'easybike', label: 'মিশুক অটো', speed: 34, hw: 0.9 },
+        { type: 'rickshaw', label: 'রিকশাওয়ালা', speed: 22, hw: 0.75 },
+        { type: 'bus', label: 'একুশে বাস', speed: 56, hw: 1.48 },
+        { type: 'truck', label: 'টাটা ট্রাক', speed: 48, hw: 1.4 },
+        { type: 'microbus', label: 'মাইক্রোবাস', speed: 62, hw: 1.15 },
+        { type: 'cow', label: 'রাস্তার গরু', speed: 6, hw: 0.7 }
+      ];
+
+      const stepBase = difficulty === 'insane' ? 36 : 48;
+      for (let dist = 90; dist < TRACK_LENGTH - 100; dist += stepBase + Math.random() * 34) {
+        const t = types[Math.floor(Math.random() * types.length)];
+        const laneX = (Math.floor(Math.random() * 4) - 1.5) * 3.4;
+        const oncoming = (t.type !== 'cow' && Math.random() < (difficulty === 'insane' ? 0.24 : 0.14));
+        const mesh = createTrafficMesh(t.type);
+        mesh.position.set(laneX, 0, -dist);
+        if (oncoming) mesh.rotation.y = Math.PI;
+        trafficGroup.add(mesh);
+        gameState.traffic.push({
+          ...t,
+          x: laneX,
+          targetX: laneX,
+          z: -dist,
+          oncoming,
+          mesh,
+          nearMissed: false
+        });
+      }
+
+      const potholeMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+      const breakerMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const oilMat = new THREE.MeshBasicMaterial({ color: 0x1e1b4b, transparent: true, opacity: 0.85 });
+
+      const hazStep = difficulty === 'insane' ? 85 : 115;
+      for (let dist = 140; dist < TRACK_LENGTH - 130; dist += hazStep + Math.random() * 65) {
+        const r = Math.random();
+        const type = r < 0.35 ? 'breaker' : (r < 0.7 ? 'pothole' : 'oil');
+        const x = type === 'breaker' ? 0 : (Math.random() * 10 - 5);
+        const mesh = type === 'breaker'
+          ? new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH - 1, 0.15, 1.15), breakerMat)
+          : new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.08, 12), type === 'pothole' ? potholeMat : oilMat);
+        mesh.position.set(x, 0.04, -dist);
+        hazardGroup.add(mesh);
+        gameState.hazards.push({ type, x, z: -dist, hw: type === 'breaker' ? 7.5 : 1.2, hit: false });
+      }
+    }
+
+    function updateHudAvatar(char) {
+      const av = document.getElementById('hudAvatar');
+      if (customFaceUrls[char.id]) {
+        av.innerHTML = `<img src="${customFaceUrls[char.id]}" class="w-full h-full object-cover" />`;
+      } else {
+        av.style.background = char.dotColor;
+        av.textContent = char.name[0];
+      }
+    }
+
+    function startRace(fromMultiplayer = false) {
+      initAudio();
+      gameState.phase = 'countdown';
+      gameState.crashCount = 0;
+      gameState.shakeTimer = 0;
+      gameState.passedLandmarks = new Set();
+
+      showcaseGroup.visible = false;
+      document.getElementById('homeScreen').classList.add('hidden');
+      document.getElementById('finishScreen').classList.add('hidden');
+      document.getElementById('gameHUD').classList.remove('hidden');
+
+      while (racersGroup.children.length) racersGroup.remove(racersGroup.children[0]);
+      spawnTrafficAndHazards();
+
+      const remoteByChar = {};
+      if (fromMultiplayer) {
+        Object.values(gameState.remotePlayers).forEach(rp => {
+          if (!currentUser || rp.uid !== currentUser.uid) remoteByChar[rp.charId] = rp;
+        });
+      }
+
+      gameState.racers = CHARACTERS.map((char, idx) => {
+        const isMe = char.id === selectedCharId;
+        const remotePeer = !isMe ? remoteByChar[char.id] : null;
+        const mesh = build3DBikeAndRider(char, isMe);
+        applyCustomFaceToMesh(mesh, char.id);
+        const startX = -5.4 + idx * 1.8;
+        const startZ = -6 - (idx % 2) * 3;
+        mesh.position.set(startX, 0, startZ);
+        racersGroup.add(mesh);
+
+        return {
+          char, mesh, isMe,
+          isRemote: Boolean(remotePeer),
+          remoteUid: remotePeer ? remotePeer.uid : null,
+          x: startX, z: startZ,
+          speed: 0,
+          nitro: 50,
+          nitroActive: 0,
+          crashTimer: 0,
+          invulnTimer: 0,
+          kickTimer: 0,
+          kickCooldown: 0,
+          kickDir: 1,
+          steerTilt: 0,
+          finished: false,
+          finishTime: 0,
+          aiSkill: (difficulty === 'insane' ? 0.96 : 0.91) + (idx % 3) * 0.03 + Math.random() * 0.03,
+          aiTargetX: startX
+        };
+      });
+
+      const myChar = CHARACTERS.find(c => c.id === selectedCharId) || CHARACTERS[0];
+      updateHudAvatar(myChar);
+      startEngineSound(myChar.exhaustPitch);
+
+      const banner = document.getElementById('centerBanner');
+      const txt = document.getElementById('centerBannerText');
+      banner.classList.remove('hidden');
+      let c = 3;
+      txt.textContent = '৩';
+      playBeep(520, 0.14);
+
+      const iv = setInterval(() => {
+        c--;
+        if (c > 0) {
+          txt.textContent = c === 2 ? '২' : '১';
+          playBeep(520, 0.14);
+        } else if (c === 0) {
+          txt.textContent = 'টান দে! 🏍️';
+          playBeep(880, 0.28);
+          gameState.phase = 'racing';
+          gameState.startTime = performance.now();
+          gameState.passedLandmarks.add(0);
+          triggerGali('landmark', 'মাইজদী বাস স্ট্যান্ড', LANDMARKS[0].voice, true);
+        } else {
+          clearInterval(iv);
+          banner.classList.add('hidden');
+        }
+      }, 750);
+    }
+
+    // =========================================================
+    // 9. 100% WORKING KICK ACTION + PHYSICS UPDATE LOOP
+    // =========================================================
+    function performPlayerKick() {
+      if (gameState.phase !== 'racing') return;
+      const player = gameState.racers.find(r => r.isMe);
+      if (!player || player.crashTimer > 0 || player.kickCooldown > 0) return;
+
+      player.kickTimer = 0.38;
+      player.kickCooldown = 0.55;
+
+      // Find nearest rival within kick range
+      let target = null;
+      let bestDist = 999;
+      for (const r of gameState.racers) {
+        if (r.isMe || r.crashTimer > 0 || r.finished) continue;
+        const dz = Math.abs(r.z - player.z);
+        const dx = Math.abs(r.x - player.x);
+        if (dz < 3.6 && dx < 2.8) {
+          const d = dz + dx;
+          if (d < bestDist) { bestDist = d; target = r; }
+        }
+      }
+
+      if (target) {
+        player.kickDir = target.x >= player.x ? 1 : -1;
+        target.crashTimer = 1.65;
+        target.speed = 12;
+        target.x = Math.max(-ROAD_WIDTH / 2 + 1, Math.min(ROAD_WIDTH / 2 - 1, target.x + player.kickDir * 2.2));
+        player.nitro = Math.min(100, player.nitro + 22);
+        gameState.shakeTimer = 0.25;
+        spawnSparks(target.x, 1.0, target.z);
+        playKickSound(true);
+        showToast(`👊 ডাইরেক্ট লাথি! ${target.char.name} রাস্তায় পইড়া গেছে!`);
+        triggerGali('kick', `${player.char.name} (লাথি)`, null, true);
+      } else {
+        player.kickDir = controls.left ? -1 : 1;
+        playKickSound(false);
+      }
+    }
+
+    function triggerCrashFlash() {
+      const f = document.getElementById('crashFlash');
+      f.style.opacity = '1';
+      setTimeout(() => { f.style.opacity = '0'; }, 200);
+    }
+
+    function updateGame(dt) {
+      if (gameState.phase === 'home') {
+        showcaseGroup.visible = true;
+        if (showcaseMesh) showcaseMesh.rotation.y += dt * 0.85;
+        camera.position.set(0, 2.2, -3.5);
+        camera.lookAt(0, 1.35, -8);
+        updateCityPool(-8);
+        return;
+      }
+
+      const player = gameState.racers.find(r => r.isMe);
+      if (!player) return;
+
+      updateCityPool(player.z);
+
+      // Update Sparks
+      for (let i = activeSparks.length - 1; i >= 0; i--) {
+        const sp = activeSparks[i];
+        sp.life -= dt;
+        sp.vy -= 18 * dt;
+        sp.mesh.position.x += sp.vx * dt;
+        sp.mesh.position.y = Math.max(0.05, sp.mesh.position.y + sp.vy * dt);
+        sp.mesh.position.z += sp.vz * dt;
+        if (sp.life <= 0) {
+          sparkGroup.remove(sp.mesh);
+          activeSparks.splice(i, 1);
+        }
+      }
+
+      if (gameState.phase === 'racing') {
+        let oncomingAhead = false;
+
+        // Move Traffic
+        gameState.traffic.forEach(t => {
+          const dir = t.oncoming ? 1 : -1;
+          t.z += dir * (t.speed / 3.6) * dt;
+          if (!t.oncoming && t.type !== 'cow' && Math.random() < 0.004) {
+            t.targetX = (Math.floor(Math.random() * 4) - 1.5) * 3.4;
+          }
+          t.x += (t.targetX - t.x) * dt * 1.4;
+          t.mesh.position.set(t.x, 0, t.z);
+          if (t.mesh.userData.wheels) {
+            t.mesh.userData.wheels.forEach(w => { w.rotation.x -= dt * 8; });
+          }
+          if (t.oncoming && t.z < player.z && player.z - t.z < 75 && Math.abs(t.x - player.x) < 3.5) {
+            oncomingAhead = true;
+          }
+        });
+
+        document.getElementById('wrongWayWarn').classList.toggle('hidden', !oncomingAhead);
+
+        // Check Landmarks for Loud Voice Callouts
+        const pDist = -player.z;
+        LANDMARKS.forEach((lm, idx) => {
+          if (idx > 0 && pDist >= lm.dist - 30 && !gameState.passedLandmarks.has(idx)) {
+            gameState.passedLandmarks.add(idx);
+            triggerGali('landmark', lm.title, lm.voice, true);
+          }
+        });
+
+        // Update all 7 Racers
+        gameState.racers.forEach(r => {
+          if (r.kickCooldown > 0) r.kickCooldown = Math.max(0, r.kickCooldown - dt);
+          if (r.kickTimer > 0) {
+            r.kickTimer = Math.max(0, r.kickTimer - dt);
+            const lp = r.mesh.userData.legPivot;
+            if (lp) lp.rotation.z = Math.sin((r.kickTimer / 0.38) * Math.PI) * 1.15 * r.kickDir;
+          } else if (r.mesh.userData.legPivot) {
+            r.mesh.userData.legPivot.rotation.z = 0;
+          }
+
+          // Hide rival IGN within 8m for crystal-clear road view
+          if (!r.isMe && r.mesh.userData.nameSp) {
+            r.mesh.userData.nameSp.visible = Math.abs(r.z - player.z) > 8;
+          }
+
+          if (r.finished) {
+            r.speed *= 0.96;
+            r.z -= (r.speed / 3.6) * dt;
+            r.mesh.position.set(r.x, 0, r.z);
+            return;
+          }
+
+          if (r.isRemote && gameState.remotePlayers[r.remoteUid]) {
+            const rp = gameState.remotePlayers[r.remoteUid];
+            r.z += (-rp.dist - r.z) * Math.min(1, dt * 8);
+            r.x += (rp.x - r.x) * Math.min(1, dt * 8);
+            r.speed = rp.speed || 0;
+            r.mesh.position.set(r.x, 0, r.z);
+            if (rp.finished && !r.finished) {
+              r.finished = true;
+              r.finishTime = rp.finishTime || (performance.now() - gameState.startTime);
+            }
+            return;
+          }
+
+          if (r.invulnTimer > 0) {
+            r.invulnTimer = Math.max(0, r.invulnTimer - dt);
+            r.mesh.visible = Math.floor(r.invulnTimer * 12) % 2 === 0;
+          } else {
+            r.mesh.visible = true;
+          }
+
+          if (r.crashTimer > 0) {
+            r.crashTimer = Math.max(0, r.crashTimer - dt);
+            r.speed = Math.max(0, r.speed - 110 * dt);
+            r.z -= (r.speed / 3.6) * dt;
+            r.mesh.position.set(r.x, 0.25, r.z);
+            r.mesh.rotation.z = Math.sin(r.crashTimer * 14) * 1.15;
+            if (r.crashTimer === 0) {
+              r.mesh.rotation.z = 0;
+              r.invulnTimer = 1.5;
+            }
+            return;
+          }
+
+          if (r.nitroActive > 0) r.nitroActive = Math.max(0, r.nitroActive - dt);
+          const maxSpd = r.nitroActive > 0 ? NITRO_MAX_SPEED : EQUAL_MAX_SPEED;
+          if (r.mesh.userData.flame) {
+            r.mesh.userData.flame.material.visible = r.nitroActive > 0;
+          }
+
+          if (r.isMe) {
+            // AUTO-ACCELERATION (No Race/Gas Button!)
+            if (controls.brake) r.speed = Math.max(15, r.speed - 105 * dt);
+            else r.speed = Math.min(maxSpd, r.speed + (r.nitroActive > 0 ? 85 : 46) * dt);
+
+            let steer = 0;
+            if (controls.left) steer -= 1;
+            if (controls.right) steer += 1;
+            r.steerTilt += (steer - r.steerTilt) * Math.min(1, dt * 11);
+            r.x += steer * 11.2 * dt * Math.min(1, 0.4 + r.speed / 60);
+            r.x = Math.max(-ROAD_WIDTH / 2 + 1.0, Math.min(ROAD_WIDTH / 2 - 1.0, r.x));
+
+            if (controls.nitro && r.nitro >= 25 && r.nitroActive <= 0) {
+              r.nitroActive = 2.3;
+              r.nitro = Math.max(0, r.nitro - 40);
+              playBeep(820, 0.16);
+            }
+            r.nitro = Math.min(100, r.nitro + dt * 5.0);
+          } else {
+            // Hard AI Bots (Equal Max Speed 120 km/h)
+            const diff = (-player.z) - (-r.z);
+            let targetSpd = EQUAL_MAX_SPEED * r.aiSkill;
+            if (diff > 45) targetSpd = EQUAL_MAX_SPEED * 1.03;
+            if (diff < -60) targetSpd = EQUAL_MAX_SPEED * 0.90;
+            r.speed += (targetSpd - r.speed) * dt * 1.8;
+
+            for (const t of gameState.traffic) {
+              const dz = r.z - t.z;
+              if (dz > 0 && dz < 28 && Math.abs(t.x - r.x) < t.hw + 1.1) {
+                r.aiTargetX = t.x > 0 ? -4.2 : 4.2;
+                break;
+              }
+            }
+            if (Math.random() < 0.015) r.aiTargetX = (Math.random() * 11) - 5.5;
+            r.x += (r.aiTargetX - r.x) * dt * 3.0;
+            r.x = Math.max(-ROAD_WIDTH / 2 + 1.2, Math.min(ROAD_WIDTH / 2 - 1.2, r.x));
+
+            // AI tries to kick player if very close!
+            if (player.crashTimer <= 0 && player.invulnTimer <= 0 && r.kickCooldown <= 0) {
+              if (Math.abs(r.z - player.z) < 2.2 && Math.abs(r.x - player.x) < 1.75 && Math.random() < 0.03) {
+                r.kickTimer = 0.35;
+                r.kickCooldown = 3.5;
+                r.kickDir = player.x >= r.x ? 1 : -1;
+                player.speed = Math.max(30, player.speed - 35);
+                player.x += r.kickDir * 1.2;
+                gameState.shakeTimer = 0.28;
+                spawnSparks(player.x, 1.0, player.z);
+                playKickSound(true);
+                triggerGali('kick', `${r.char.name} লাথি মারছে!`);
+              }
+            }
+          }
+
+          r.z -= (r.speed / 3.6) * dt;
+          r.mesh.position.set(r.x, 0, r.z);
+          r.mesh.rotation.z = -(r.steerTilt || 0) * 0.28;
+          // Wheelie pitch on Nitro
+          r.mesh.rotation.x = r.nitroActive > 0 ? 0.16 : 0;
+
+          if (-r.z >= TRACK_LENGTH && !r.finished) {
+            r.finished = true;
+            r.finishTime = performance.now() - gameState.startTime;
+            if (r.isMe) finishRace();
+          }
+        });
+
+        // Player Collisions with Traffic & Hazards
+        if (player.crashTimer <= 0 && player.invulnTimer <= 0 && !player.finished) {
+          for (const t of gameState.traffic) {
+            const dz = Math.abs(t.z - player.z);
+            const dx = Math.abs(t.x - player.x);
+            if (dz < 2.65 && dx < t.hw + 0.55) {
+              player.crashTimer = 1.4;
+              player.speed = 10;
+              gameState.crashCount++;
+              gameState.shakeTimer = 0.42;
+              triggerCrashFlash();
+              spawnSparks(player.x, 1.0, player.z);
+              playCrashSound();
+              triggerGali('crash', t.label, null, true);
+              t.z -= 12;
+            } else if (!t.nearMissed && dz < 3.6 && dx < t.hw + 1.65 && player.speed > 75) {
+              t.nearMissed = true;
+              player.nitro = Math.min(100, player.nitro + 18);
+              showToast('🔥 ক্লোজ ওভারটেক! +নাইট্রো');
+              if (Math.random() < 0.5) triggerGali('horn', t.label);
+            }
+          }
+
+          for (const h of gameState.hazards) {
+            if (!h.hit && Math.abs(h.z - player.z) < 1.6 && Math.abs(h.x - player.x) < h.hw) {
+              h.hit = true;
+              player.speed = Math.max(28, player.speed - (h.type === 'oil' ? 40 : 28));
+              gameState.shakeTimer = Math.max(gameState.shakeTimer, 0.25);
+              playCrashSound();
+              triggerGali('pothole', h.type === 'oil' ? 'তেল-কাদা' : 'ভাঙা রাস্তা');
+            }
+          }
+        }
+
+        if (gameState.shakeTimer > 0) gameState.shakeTimer = Math.max(0, gameState.shakeTimer - dt);
+        document.getElementById('speedLines').style.opacity = player.nitroActive > 0 ? '1' : '0';
+        updateEngineSound(player.speed / EQUAL_MAX_SPEED, player.char.exhaustPitch);
+        updateHUD(player);
+        pushMultiplayerState(player);
+      }
+
+      // Headlight follows player
+      playerHeadlight.position.set(player.x, 1.6, player.z - 0.8);
+      playerHeadlight.target.position.set(player.x, 0.2, player.z - 28);
+
+      // Smooth 3rd-Person Chase Camera
+      const targetFov = player.nitroActive > 0 ? 75 : 62 + (player.speed / EQUAL_MAX_SPEED) * 6;
+      camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+      camera.updateProjectionMatrix();
+
+      const shakeX = gameState.shakeTimer > 0 ? (Math.random() - 0.5) * 0.65 : 0;
+      const shakeY = gameState.shakeTimer > 0 ? (Math.random() - 0.5) * 0.45 : 0;
+      camera.position.set(player.x * 0.82 + shakeX, 3.35 + shakeY, player.z + 6.4);
+      camera.lookAt(player.x * 0.9, 1.45, player.z - 22);
+    }
+
+    // =========================================================
+    // 10. HUD, CHARACTER STRIP, PERMANENT PHOTOS & PODIUM
+    // =========================================================
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastText').textContent = msg;
+      box.classList.remove('opacity-0');
+      clearTimeout(box._t);
+      box._t = setTimeout(() => box.classList.add('opacity-0'), 2200);
+    }
+
+    function updateHUD(player) {
+      const sorted = [...gameState.racers].sort((a, b) => a.z - b.z);
+      const rank = sorted.findIndex(r => r.isMe) + 1;
+      document.getElementById('hudPos').textContent = `${rank}/7`;
+      document.getElementById('hudSpeed').textContent = Math.round(player.speed);
+      const rem = Math.max(0, Math.round(TRACK_LENGTH - (-player.z)));
+      document.getElementById('hudDist').textContent = `${rem}m`;
+
+      const pct = Math.min(100, Math.max(0, (-player.z / TRACK_LENGTH) * 100));
+      document.getElementById('hudProgressFill').style.width = `${pct}%`;
+
+      const dotsEl = document.getElementById('hudRacerDots');
+      dotsEl.innerHTML = '';
+      gameState.racers.forEach(r => {
+        const rp = Math.min(100, Math.max(0, (-r.z / TRACK_LENGTH) * 100));
+        const d = document.createElement('div');
+        d.className = `absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full border ${r.isMe ? 'w-4 h-4 border-white z-10' : 'w-2.5 h-2.5 border-slate-900'}`;
+        d.style.left = `${rp}%`;
+        d.style.backgroundColor = r.char.dotColor;
+        dotsEl.appendChild(d);
+      });
+
+      document.getElementById('nitroBar').style.width = `${Math.round(player.nitro)}%`;
+
+      const banner = document.getElementById('centerBanner');
+      const txt = document.getElementById('centerBannerText');
+      if (player.crashTimer > 0) {
+        banner.classList.remove('hidden');
+        txt.innerHTML = `<div class="text-rose-500 text-3xl sm:text-5xl">💥 পড়ে গেছেন!</div>`;
+      } else if (gameState.phase === 'racing') {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function finishRace() {
+      gameState.phase = 'finished';
+      stopEngineSound();
+      document.getElementById('wrongWayWarn').classList.add('hidden');
+      document.getElementById('speedLines').style.opacity = '0';
+      playBeep(880, 0.25);
+
+      const elapsed = performance.now() - gameState.startTime;
+      gameState.racers.forEach(r => {
+        if (!r.finished) {
+          const rem = Math.max(0, TRACK_LENGTH - (-r.z));
+          r.finishTime = elapsed + (rem / 28) * 1000;
+        }
+      });
+
+      const standings = [...gameState.racers].sort((a, b) => a.finishTime - b.finishTime);
+      const list = document.getElementById('standingsList');
+      list.innerHTML = '';
+      document.getElementById('playerCrashStat').textContent = `মোট ক্র্যাশ: ${gameState.crashCount} বার`;
+
+      standings.forEach((r, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between p-2.5 rounded-2xl border ${r.isMe ? 'bg-amber-500/25 border-amber-400' : 'bg-slate-900/80 border-slate-700'}`;
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <div class="text-lg font-black w-7 text-center">${medal}</div>
+            <div>
+              <div class="font-bold text-sm text-white">${r.char.name} ${r.isMe ? '(আপনি)' : ''}</div>
+              <div class="text-[11px] text-amber-300">${r.char.bikeName} • ${r.char.title}</div>
+            </div>
+          </div>
+          <div class="font-speed text-sm font-bold text-emerald-400">${(r.finishTime / 1000).toFixed(1)}s</div>
+        `;
+        list.appendChild(row);
+      });
+
+      document.getElementById('gameHUD').classList.add('hidden');
+      document.getElementById('finishScreen').classList.remove('hidden');
+    }
+
+    // Center-crop & compress uploaded face image + Permanent Firestore Save
+    function loadFaceDataUrl(charId, dataUrl) {
+      customFaceUrls[charId] = dataUrl;
+      const img = new Image();
+      img.onload = () => {
+        const tex = new THREE.Texture(img);
+        tex.needsUpdate = true;
+        customFaceTextures[charId] = tex;
+        renderCharStrip();
+        updateShowcase3D();
+      };
+      img.src = dataUrl;
+    }
+
+    let uploadTargetId = null;
+    const faceInput = document.getElementById('faceUploadInput');
+    faceInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !uploadTargetId) return;
+      const targetId = uploadTargetId;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const size = 160;
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const g = c.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          g.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          const compressed = c.toDataURL('image/jpeg', 0.72);
+          loadFaceDataUrl(targetId, compressed);
+          await savePhotoToCloud(targetId, compressed);
+          showToast('🔒 ছবি পার্মানেন্টলি সেভ হয়েছে!');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      faceInput.value = '';
+    });
+
+    function renderCharStrip() {
+      const strip = document.getElementById('charStrip');
+      strip.innerHTML = '';
+      CHARACTERS.forEach(c => {
+        const sel = c.id === selectedCharId;
+        const hasPhoto = Boolean(customFaceUrls[c.id]);
+        const card = document.createElement('div');
+        card.className = `shrink-0 w-28 rounded-2xl p-2 cursor-pointer transition border-2 flex flex-col items-center text-center gap-1 ${
+          sel ? 'bg-amber-500/25 border-amber-400 scale-[1.03]' : 'bg-slate-900/80 border-slate-700'
+        }`;
+        card.onclick = () => {
+          selectedCharId = c.id;
+          renderCharStrip();
+          updateShowcase3D();
+          if (gameState.isMultiplayer && gameState.roomCode) syncMyLobbySelection();
+        };
+
+        const photoPreview = hasPhoto
+          ? `<div class="relative"><img src="${customFaceUrls[c.id]}" class="w-10 h-10 rounded-full object-cover border-2 border-emerald-400" /><span class="absolute -bottom-1 -right-1 text-[9px] bg-emerald-600 text-white px-1 rounded-full">🔒</span></div>`
+          : `<div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-white border border-slate-500" style="background:${c.dotColor}">${c.name[0]}</div>`;
+
+        card.innerHTML = `
+          ${photoPreview}
+          <div class="font-bold text-xs text-white truncate w-full">${c.name}</div>
+          <div class="text-[10px] text-amber-300 truncate w-full">${c.title}</div>
+          <div class="flex gap-1 w-full">
+            <button type="button" class="up-btn flex-1 py-0.5 rounded-lg bg-slate-800 border border-slate-600 text-[10px] text-sky-300 font-bold">${hasPhoto ? '✏️' : '📷 ছবি'}</button>
+            ${hasPhoto ? '<button type="button" class="del-btn px-1.5 py-0.5 rounded-lg bg-rose-950 border border-rose-700 text-[10px] text-rose-300 font-bold">🗑️</button>' : ''}
+          </div>
+        `;
+        card.querySelector('.up-btn').onclick = (ev) => {
+          ev.stopPropagation();
+          uploadTargetId = c.id;
+          faceInput.click();
+        };
+        const delBtn = card.querySelector('.del-btn');
+        if (delBtn) {
+          delBtn.onclick = async (ev) => {
+            ev.stopPropagation();
+            delete customFaceUrls[c.id];
+            delete customFaceTextures[c.id];
+            await deletePhotoFromCloud(c.id);
+            renderCharStrip();
+            updateShowcase3D();
+            showToast('ছবি মুছে ফেলা হয়েছে!');
+          };
+        }
+        strip.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 11. FIREBASE (PERMANENT PHOTOS + ONLINE MULTIPLAYER)
+    // =========================================================
+    let db = null, auth = null, currentUser = null, roomUnsub = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'maijdee-road-race-ultra';
+
+    async function initFirebase() {
+      if (db && currentUser) return true;
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) return false;
+        const app = initializeApp(JSON.parse(__firebase_config));
+        db = getFirestore(app);
+        auth = getAuth(app);
+        const cred = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
+          ? await signInWithCustomToken(auth, __initial_auth_token)
+          : await signInAnonymously(auth);
+        currentUser = cred.user;
+        return true;
+      } catch (e) { return false; }
+    }
+
+    async function loadSavedPhotosFromCloud() {
+      if (!(await initFirebase()) || !currentUser) return;
+      try {
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'rider_photos');
+        const snap = await getDocs(colRef);
+        snap.forEach(d => {
+          const data = d.data();
+          if (data?.dataUrl) loadFaceDataUrl(d.id, data.dataUrl);
+        });
+      } catch (e) {}
+    }
+
+    async function savePhotoToCloud(charId, dataUrl) {
+      if (!(await initFirebase()) || !currentUser) return;
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rider_photos', charId), { dataUrl, updatedAt: Date.now() });
+      } catch (e) {}
+    }
+
+    async function deletePhotoFromCloud(charId) {
+      if (!(await initFirebase()) || !currentUser) return;
+      try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rider_photos', charId));
+      } catch (e) {}
+    }
+
+    function getRoomRef(code) {
+      return doc(db, 'artifacts', appId, 'public', 'data', 'maijdee_rooms_ultra', code);
+    }
+
+    async function createRoom() {
+      if (!(await initFirebase()) || !currentUser) {
+        showToast('অনলাইন রুম এখন উপলব্ধ নয়, একা মোডে খেলুন!');
+        return;
+      }
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      try {
+        await setDoc(getRoomRef(code), {
+          hostId: currentUser.uid, status: 'lobby', createdAt: Date.now(),
+          players: { [currentUser.uid]: { uid: currentUser.uid, charId: selectedCharId, dist: 0, x: 0, speed: 0, finished: false, finishTime: 0 } }
+        });
+        enterLobby(code, true);
+      } catch (e) { showToast('রুম তৈরি করতে সমস্যা হয়েছে!'); }
+    }
+
+    async function joinRoom(code) {
+      if (!/^\d{4}$/.test(code)) { showToast('সঠিক ৪ ডিজিটের কোড দিন!'); return; }
+      if (!(await initFirebase()) || !currentUser) { showToast('অনলাইন রুম উপলব্ধ নয়!'); return; }
+      try {
+        const snap = await getDoc(getRoomRef(code));
+        if (!snap.exists()) { showToast('রুম পাওয়া যায়নি!'); return; }
+        await updateDoc(getRoomRef(code), {
+          [`players.${currentUser.uid}`]: { uid: currentUser.uid, charId: selectedCharId, dist: 0, x: 0, speed: 0, finished: false, finishTime: 0 }
+        });
+        enterLobby(code, false);
+      } catch (e) { showToast('রুমে ঢুকতে সমস্যা হয়েছে!'); }
+    }
+
+    function enterLobby(code, isHost) {
+      gameState.isMultiplayer = true; gameState.roomCode = code; gameState.isHost = isHost;
+      document.getElementById('mpJoinCreateView').classList.add('hidden');
+      document.getElementById('mpLobbyView').classList.remove('hidden');
+      document.getElementById('mpLobbyView').classList.add('flex');
+      document.getElementById('displayRoomCode').textContent = code;
+      document.getElementById('btnHostStartRace').classList.toggle('hidden', !isHost);
+      document.getElementById('mpWaitingText').classList.toggle('hidden', isHost);
+
+      if (roomUnsub) roomUnsub();
+      roomUnsub = onSnapshot(getRoomRef(code), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        gameState.remotePlayers = data.players || {};
+        const list = document.getElementById('mpPlayerList');
+        list.innerHTML = '';
+        Object.values(gameState.remotePlayers).forEach(p => {
+          const ch = CHARACTERS.find(c => c.id === p.charId) || CHARACTERS[0];
+          const el = document.createElement('div');
+          el.className = 'bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white';
+          el.textContent = `${ch.name} ${p.uid === data.hostId ? '👑' : '🏍️'}`;
+          list.appendChild(el);
+        });
+        if (data.status === 'racing' && gameState.phase === 'home') startRace(true);
+      }, () => {});
+    }
+
+    async function syncMyLobbySelection() {
+      if (!db || !currentUser || !gameState.roomCode) return;
+      updateDoc(getRoomRef(gameState.roomCode), { [`players.${currentUser.uid}.charId`]: selectedCharId }).catch(() => {});
+    }
+
+    let lastSync = 0;
+    function pushMultiplayerState(player) {
+      if (!gameState.isMultiplayer || !gameState.roomCode || !db || !currentUser) return;
+      const now = Date.now();
+      if (now - lastSync < 180) return;
+      lastSync = now;
+      updateDoc(getRoomRef(gameState.roomCode), {
+        [`players.${currentUser.uid}.dist`]: Math.round(-player.z),
+        [`players.${currentUser.uid}.x`]: Number(player.x.toFixed(2)),
+        [`players.${currentUser.uid}.speed`]: Math.round(player.speed),
+        [`players.${currentUser.uid}.finished`]: player.finished,
+        [`players.${currentUser.uid}.finishTime`]: player.finishTime
+      }).catch(() => {});
+    }
+
+    // =========================================================
+    // 12. INPUT BINDINGS, MIXER UI & MAIN LOOP
+    // =========================================================
+    function bindHold(id, key) {
+      const el = document.getElementById(id);
+      const down = (e) => { e.preventDefault(); controls[key] = true; el.classList.add('active'); };
+      const up = (e) => { e.preventDefault(); controls[key] = false; el.classList.remove('active'); };
+      el.addEventListener('touchstart', down, { passive: false });
+      el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('touchcancel', up, { passive: false });
+      el.addEventListener('mousedown', down);
+      window.addEventListener('mouseup', () => { controls[key] = false; el.classList.remove('active'); });
+    }
+    bindHold('btnLeft', 'left');
+    bindHold('btnRight', 'right');
+    bindHold('btnBrake', 'brake');
+    bindHold('btnNitro', 'nitro');
+
+    const kickBtn = document.getElementById('btnKick');
+    kickBtn.addEventListener('touchstart', (e) => { e.preventDefault(); kickBtn.classList.add('active'); performPlayerKick(); }, { passive: false });
+    kickBtn.addEventListener('touchend', () => kickBtn.classList.remove('active'));
+    kickBtn.addEventListener('mousedown', () => { kickBtn.classList.add('active'); performPlayerKick(); });
+    kickBtn.addEventListener('mouseup', () => kickBtn.classList.remove('active'));
+
+    document.getElementById('btnHorn').onclick = () => {
+      playHornSound();
+      if (gameState.phase === 'racing') triggerGali('horn', 'মাইজদী রোড', null, true);
+    };
+
+    // Loud Gali Test Button in Lobby
+    document.getElementById('btnTestGali').onclick = () => {
+      initAudio();
+      const eq = document.getElementById('testEq');
+      eq.classList.remove('hidden');
+      eq.classList.add('inline-flex');
+      const sample = GALI_BANK.crash[Math.floor(Math.random() * GALI_BANK.crash.length)];
+      showToast(`🗣️ "${sample.bn}"`);
+      speakLoudVoice(sample, () => {
+        eq.classList.add('hidden');
+        eq.classList.remove('inline-flex');
+      });
+    };
+
+    // Lighting & Difficulty Buttons
+    document.querySelectorAll('.time-btn').forEach(b => {
+      b.onclick = () => applyLightingMode(b.dataset.time);
+    });
+    document.querySelectorAll('.diff-btn').forEach(b => {
+      b.onclick = () => {
+        difficulty = b.dataset.diff;
+        document.querySelectorAll('.diff-btn').forEach(x => {
+          const act = x.dataset.diff === difficulty;
+          x.className = `diff-btn px-2 py-1 rounded-lg ${act ? 'bg-orange-500 text-slate-950' : 'text-slate-300'}`;
+        });
+      };
+    });
+
+    // Mixer Modal
+    const mixerModal = document.getElementById('mixerModal');
+    document.getElementById('btnOpenMixerHome').onclick = () => mixerModal.classList.remove('hidden');
+    document.getElementById('btnOpenMixerHud').onclick = () => mixerModal.classList.remove('hidden');
+    document.getElementById('btnCloseMixer').onclick = () => mixerModal.classList.add('hidden');
+
+    document.getElementById('sliderVoiceVol').oninput = (e) => {
+      mixer.voice = Number(e.target.value) / 100;
+      document.getElementById('valVoiceVol').textContent = `${e.target.value}%`;
+      if (voiceMasterGain && audioCtx) voiceMasterGain.gain.setTargetAtTime(2.9 * mixer.voice, audioCtx.currentTime, 0.02);
+    };
+    document.getElementById('sliderSfxVol').oninput = (e) => {
+      mixer.sfx = Number(e.target.value) / 100;
+      document.getElementById('valSfxVol').textContent = `${e.target.value}%`;
+    };
+    document.getElementById('sliderEngineVol').oninput = (e) => {
+      mixer.engine = Number(e.target.value) / 100;
+      document.getElementById('valEngineVol').textContent = `${e.target.value}%`;
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') controls.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') controls.right = true;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') controls.brake = true;
+      if (e.key === 'Shift') controls.nitro = true;
+      if (e.key === ' ' || e.key === 'k' || e.key === 'K') { e.preventDefault(); performPlayerKick(); }
+      if (e.key === 'h' || e.key === 'H') { playHornSound(); if (gameState.phase === 'racing') triggerGali('horn', 'মাইজদী রোড', null, true); }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') controls.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') controls.right = false;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') controls.brake = false;
+      if (e.key === 'Shift') controls.nitro = false;
+    });
+
+    function updateMuteUI() {
+      document.getElementById('homeMuteBtn').textContent = isMuted ? '🔇 বন্ধ' : '🔊 চালু';
+      document.getElementById('hudMuteBtn').textContent = isMuted ? '🔇' : '🔊';
+    }
+    document.getElementById('homeMuteBtn').onclick = () => { isMuted = !isMuted; if (isMuted) stopEngineSound(); updateMuteUI(); };
+    document.getElementById('hudMuteBtn').onclick = () => { isMuted = !isMuted; if (isMuted) stopEngineSound(); updateMuteUI(); };
+
+    document.getElementById('btnStartSolo').onclick = () => startRace(false);
+    document.getElementById('btnOpenMultiplayer').onclick = () => document.getElementById('mpPanel').classList.remove('hidden');
+    document.getElementById('btnCloseMp').onclick = () => document.getElementById('mpPanel').classList.add('hidden');
+    document.getElementById('btnCreateRoom').onclick = createRoom;
+    document.getElementById('btnJoinRoom').onclick = () => joinRoom(document.getElementById('inputRoomCode').value.trim());
+    document.getElementById('btnLeaveRoom').onclick = () => {
+      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+      gameState.isMultiplayer = false; gameState.roomCode = null;
+      document.getElementById('mpJoinCreateView').classList.remove('hidden');
+      document.getElementById('mpLobbyView').classList.add('hidden');
+    };
+    document.getElementById('btnCopyCode').onclick = () => {
+      const ta = document.createElement('textarea');
+      ta.value = document.getElementById('displayRoomCode').textContent;
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      showToast('রুম কোড কপি হয়েছে!');
+    };
+    document.getElementById('btnHostStartRace').onclick = async () => {
+      if (db && gameState.roomCode) await updateDoc(getRoomRef(gameState.roomCode), { status: 'racing' }).catch(() => {});
+      startRace(true);
+    };
+    document.getElementById('btnQuitRace').onclick = () => {
+      gameState.phase = 'home'; stopEngineSound();
+      document.getElementById('gameHUD').classList.add('hidden');
+      document.getElementById('wrongWayWarn').classList.add('hidden');
+      document.getElementById('homeScreen').classList.remove('hidden');
+      updateShowcase3D();
+    };
+    document.getElementById('btnRematch').onclick = () => startRace(gameState.isMultiplayer);
+    document.getElementById('btnBackHome').onclick = () => {
+      gameState.phase = 'home';
+      document.getElementById('finishScreen').classList.add('hidden');
+      document.getElementById('homeScreen').classList.remove('hidden');
+      updateShowcase3D();
+    };
+
+    let lastTime = performance.now();
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      updateGame(dt);
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = function () {
+      renderCharStrip();
+      updateShowcase3D();
+      updateMuteUI();
+      loadSavedPhotosFromCloud();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
+```
